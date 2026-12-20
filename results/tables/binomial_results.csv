@@ -1,0 +1,2 @@
+Number of trials (n),Required successes (k),Success probability (p),P(X = k),P(X >= k)
+10,7,0.44669778832172646,0.0721381632150688,0.09821244581063572

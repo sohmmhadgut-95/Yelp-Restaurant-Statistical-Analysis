@@ -1,0 +1,18 @@
+Statistic,Value
+Count,52268.0
+Mean,3.5151718068416624
+Median,3.5
+Mode,4.0
+Minimum,1.0
+Maximum,5.0
+Range,4.0
+Population variance,0.688212075403202
+Sample variance,0.6882252426420985
+Population standard deviation,0.8295854840841913
+Sample standard deviation,0.8295934200812459
+First quartile (Q1),3.0
+Second quartile (Q2),3.5
+Third quartile (Q3),4.0
+Interquartile range (IQR),1.0
+Skewness,-0.5927986557011301
+Kurtosis (excess),-0.11245585659132137
