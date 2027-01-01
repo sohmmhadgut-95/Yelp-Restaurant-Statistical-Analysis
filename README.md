@@ -1,10 +1,14 @@
 # Yelp Restaurant Statistical Analysis
 
-Probability and statistical analysis of Yelp restaurant ratings and review counts across **52,268 restaurants** (filtered from 64,629 business records). Built as a Probability & Statistics course project and refactored into a clean, reproducible Python CLI pipeline and Jupyter notebook.
+Reproducible statistical analysis and data-engineering pipeline for Yelp restaurant data. Built originally as a Probability & Statistics course project across **52,268 restaurants** (filtered from 64,629 business records), then audited and refactored into a modular Python package (`src/yelp_analysis/`) with multi-format ingestion, strict data validation, enhanced statistical inference, multiple-comparison control, associational regression modeling, and publication-ready visualizations.
 
-## Key Findings
+> **Data truthfulness note:** The raw dataset (`restaurants.csv`, ~61 MB) is excluded from Git via `.gitignore` and is not stored in this repository. The committed figures and tables under [`results/`](results/) are the preserved, authentic v1 baseline outputs from the real 52,268-restaurant Yelp run. See [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) for every bug found and fixed in v2.0.
 
-| Analysis | Result |
+---
+
+## Key Baseline Findings (`results/`, n = 52,268)
+
+| Analysis | Baseline Result |
 | --- | --- |
 | **Filtered dataset** | 52,268 unique restaurants (from 64,629 businesses) |
 | **Star rating summary** | Mean = **3.5152**, Median = **3.50**, Mode = **4.0**, SD = **0.8296** |
@@ -14,13 +18,37 @@ Probability and statistical analysis of Yelp restaurant ratings and review count
 | **Binomial model (`n = 10`, `k = 7`)** | `P(X = 7) = 0.0721` (7.21%), `P(X ≥ 7) = 0.0982` (9.82%) |
 | **Top city (`n ≥ 30`)** | **Gulfport** — **69.1%** high-rated (38 / 55 restaurants) |
 | **Top state (`n ≥ 30`)** | **CA** — **3.76** average rating (1,161 restaurants) |
-| **Ratings vs. review counts** | Pearson `r = 0.1551` (`p = 6.66e-279`), Spearman `ρ = 0.2040` (`p ≈ 0`) |
+| **Ratings vs. review counts** | Pearson `r = 0.1551` (`p = 6.66e-279`), Spearman `ρ = 0.2040` (`p < 1e-300`) |
 | **Review-count outliers (IQR)** | **5,341 restaurants** (10.22%) above upper fence of **203 reviews** (`Q1 = 13`, `Q3 = 89`) |
-| **Open vs. closed (Welch's t-test)** | Open mean **3.5239** (`n = 34,987`) vs. Closed mean **3.4975** (`n = 17,281`); `t = 3.5733`, `p = 0.000353`, **Cohen's `d = 0.0325`** |
+| **Open vs. closed (Welch's t-test)** | Open mean **3.5239** (`n = 34,987`) vs. Closed mean **3.4975** (`n = 17,281`); `t = 3.5733`, `p = 0.000353`, v1 unweighted Cohen's `d = 0.0325` |
 
-> **Practical takeaway:** Although open restaurants have a statistically significant higher average rating than closed ones (`p = 0.000353`), the actual difference is only **0.026 stars** (`d = 0.0325`, a negligible effect size)—a classic illustration of statistical significance vs. practical significance at large sample sizes.
+> **Practical takeaway:** Although open restaurants have a statistically significant higher average rating than closed ones (`p = 0.000353`), the actual difference is only **0.026 stars**—a negligible effect size illustrating statistical significance vs. practical significance at large sample sizes.
 
-## Visualizations
+---
+
+## What Was Upgraded in v2.0
+
+- **Modular architecture:** Refactored monolithic `analyze_restaurants.py` into `src/yelp_analysis/` (`utils`, `data`, `analysis`, `visualization`, `pipeline`, `cli`) with a backward-compatible `analyze_restaurants.py` wrapper.
+- **Robust ingestion & validation:** Supports **CSV, TSV, JSON, JSONL/NDJSON, Excel, and Parquet**, optional chunked streaming, malformed-line handling, schema checks, and JSON/Markdown data-quality reports.
+- **Cleaner Yelp data preparation:**
+  - Exact multi-label token filtering for `"Restaurants"` (eliminates substring false positives).
+  - Drops missing/blank `business_id` rows *before* deduplicating.
+  - Float-safe `is_open` normalization (`1.0`/`0.0`/booleans/strings) preserving unknowns as `pd.NA`.
+  - Nullifies negative/infinite `review_count` and invalid/`(0, 0)` coordinates instead of coercing to `0`.
+  - Parses nested `attributes` (`price_range`, 10 binary attributes, alcohol/Wi-Fi/noise/attire) and `hours` (`hours_days_listed`) while distinguishing missing from `False`.
+- **Optional multi-table integration:** Validated left joins for `reviews`, `tips`, and `checkins` with join cardinality, duplicate-key, unmatched-row, and before/after row-count audits.
+- **Enhanced statistics & inference:**
+  - **Wilson 95% score CIs** for empirical and city-level probabilities (plus `(city, state)` disambiguation).
+  - **Weighted pooled Cohen's *d***, **Hedges' *g***, Welch–Satterthwaite df, 95% CI for mean difference, and **Mann–Whitney *U*** with rank-biserial *r*.
+  - Underflow-safe p-value formatting (`< 1e-300` instead of `0.0`), Fisher-*z* CI for Pearson *r*, `log1p(review_count)`, and multi-variable Spearman correlation heatmap.
+  - One-way **ANOVA (η²)** & **Kruskal–Wallis (ε²)** for states and price ranges; **Benjamini–Hochberg FDR**-adjusted tests for attributes and top categories.
+  - Leak-free associational regression modeling (Baseline, Ridge, Decision Tree, Random Forest) with 5-fold cross-validation, deterministic seed, MAE/RMSE/R²/Adjusted R², residual diagnostics, and feature importances.
+- **Upgraded visualizations:** Fixed the v1 `symlog` negative-axis bug on review-count charts, added Wilson CI error bars, jitter + binned mean trendline, overall-mean reference lines, group-mean diamonds with test annotations, and 9 new plots (category bar/box, price range, attribute effects, correlation heatmap, geographic map, popularity quartiles, regression diagnostics, feature importance).
+- **Packaging & reproducibility:** `pyproject.toml`, structured logging, deterministic `--seed`, and a clean `src/` layout.
+
+---
+
+## Baseline Visualizations (`results/figures/`)
 
 | Rating Distribution | Top Cities by `P(Rating ≥ 4)` |
 | :---: | :---: |
@@ -30,89 +58,85 @@ Probability and statistical analysis of Yelp restaurant ratings and review count
 | :---: | :---: |
 | ![Binomial Distribution](results/figures/binomial_distribution.png) | ![State Ratings](results/figures/state_rating_chart.png) |
 
-| Ratings vs. Review Counts | Open vs. Closed Restaurants |
-| :---: | :---: |
-| ![Ratings vs Review Counts](results/figures/rating_review_correlation.png) | ![Open vs Closed Comparison](results/figures/open_closed_comparison.png) |
+> *Note:* The preserved v1 baseline charts `results/figures/rating_review_correlation.png` and `results/figures/review_count_boxplot.png` show an empty negative axis caused by an unclipped `symlog` scale. That bug is fixed in `src/yelp_analysis/visualization/plots.py` and will regenerate cleanly once `restaurants.csv` is supplied.
 
-Additional plots in [`results/figures/`](results/figures/):
-- [`rating_frequency_chart.png`](results/figures/rating_frequency_chart.png) — percentage share per 0.5-star rating
-- [`rating_boxplot.png`](results/figures/rating_boxplot.png) — star rating spread and quartiles
-- [`review_count_boxplot.png`](results/figures/review_count_boxplot.png) — log-scaled review-count outlier distribution
+---
 
-## Repository Structure
+## Project Structure
 
 ```text
-yelp-restaurant-statistical-analysis/
-├── analyze_restaurants.py      # Modular CLI pipeline for the full analysis
-├── PAS_CP.ipynb                # Interactive Jupyter notebook (with saved outputs)
-├── requirements.txt            # Python dependencies
-├── .gitignore                  # Excludes raw/large datasets and temp files
-├── README.md
-└── results/
-    ├── tables/                 # Summary CSV outputs committed to this repo
-    │   ├── basic_probabilities.csv
-    │   ├── binomial_results.csv
-    │   ├── city_probability.csv
-    │   ├── confidence_interval.csv
-    │   ├── correlation_results.csv
-    │   ├── descriptive_statistics.csv
-    │   ├── hypothesis_test_results.csv
-    │   ├── rating_frequency.csv
-    │   └── state_summary.csv
-    └── figures/                # Generated publication-ready PNG charts
-        ├── binomial_distribution.png
-        ├── city_probability_chart.png
-        ├── open_closed_comparison.png
-        ├── rating_boxplot.png
-        ├── rating_frequency_chart.png
-        ├── rating_histogram.png
-        ├── rating_review_correlation.png
-        ├── review_count_boxplot.png
-        └── state_rating_chart.png
+Yelp-Restaurant-Statistical-Analysis/
+├── src/yelp_analysis/
+│   ├── utils/
+│   │   ├── config.py             # Central AnalysisConfig, defaults, palette
+│   │   └── logging_utils.py      # Structured logging setup
+│   ├── data/
+│   │   ├── ingestion.py          # CSV/TSV/JSON/JSONL/Excel/Parquet loaders
+│   │   ├── validation.py         # Schema checks & data-quality reporting
+│   │   ├── cleaning.py           # Exact category filter & attribute parsing
+│   │   └── integration.py        # Validated joins for reviews/tips/check-ins
+│   ├── analysis/
+│   │   ├── descriptive.py        # EDA, Wilson CIs, binomial, category/price/tiers
+│   │   ├── correlation.py        # Pearson/Spearman + Fisher-z CI + matrix
+│   │   ├── hypothesis_testing.py # Welch t, MWU, ANOVA/KW, BH FDR corrections
+│   │   └── regression.py         # Leak-free associational regression modeling
+│   ├── visualization/
+│   │   └── plots.py              # Publication-ready matplotlib/seaborn figures
+│   ├── pipeline.py               # End-to-end orchestration & report writing
+│   ├── cli.py                    # Argument parsing & CLI entrypoint
+│   └── __main__.py               # python -m yelp_analysis support
+├── docs/
+│   ├── AUDIT_REPORT.md           # Full v1 audit findings & fixes
+│   └── METHODOLOGY.md            # Formulas, assumptions & limitations
+├── data/                         # Local raw/processed/sample datasets (gitignored)
+├── outputs/                      # Reproducible v2 tables, figures & reports
+├── results/                      # Preserved authentic v1 baseline (52,268 rows)
+├── analyze_restaurants.py        # Backward-compatible CLI shim & notebook re-exports
+├── PAS_CP.ipynb                  # Interactive Jupyter notebook
+├── pyproject.toml                # Package & ruff configuration
+└── requirements.txt              # Dependency manifest
 ```
 
-## Dataset
-
-The raw dataset (`restaurants.csv`, ~61 MB) and large derived CSVs (`cleaned_yelp_restaurants.csv`, ~51 MB; `review_count_outliers.csv`, ~7 MB) are excluded from Git via `.gitignore` to keep the repository lightweight.
-
-To reproduce the analysis from scratch:
-1. Place the Yelp restaurant CSV (e.g., from the [Yelp Open Dataset](https://www.yelp.com/dataset) business subset) at `./restaurants.csv` (or pass `--input <path>`).
-2. Required columns: `business_id`, `stars`, `review_count`, `categories`, `city`, `is_open` (`state` is optional and enables state-level summaries).
+---
 
 ## Getting Started
 
-### Option 1: Run with Python / `venv`
+### Install & Run with `uv`
+
+```bash
+uv run --with pandas --with numpy --with matplotlib --with seaborn --with scipy --with scikit-learn \
+  python3 analyze_restaurants.py --input data/raw/restaurants.csv --output-dir outputs
+```
+
+### Install & Run with `pip` / `venv`
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e ".[dev,notebook]"
 
-python3 analyze_restaurants.py
+# Either entrypoint works:
+yelp-analysis --input data/raw/restaurants.csv --output-dir outputs
+# or:
+python3 analyze_restaurants.py --input data/raw/restaurants.csv --output-dir outputs
 ```
 
-### Option 2: Run with `uv` (no manual virtualenv needed)
+### Optional Multi-Table & Reproducibility Flags
 
 ```bash
-uv run --with pandas --with numpy --with matplotlib --with seaborn --with scipy \
-  python3 analyze_restaurants.py
+python3 analyze_restaurants.py \
+  --input data/raw/yelp_academic_dataset_business.json \
+  --reviews data/raw/yelp_academic_dataset_review.json \
+  --tips data/raw/yelp_academic_dataset_tip.json \
+  --checkins data/raw/yelp_academic_dataset_checkin.json \
+  --output-dir outputs \
+  --chunk-size 50000 \
+  --min-group-size 30 \
+  --alpha 0.05 \
+  --seed 42
 ```
 
-### CLI Options
-
-```bash
-python3 analyze_restaurants.py --help
-```
-
-| Flag | Default | Description |
-| --- | --- | --- |
-| `--input` | `restaurants.csv` | Path to the raw Yelp businesses CSV |
-| `--output-dir` | `results` | Output directory for tables, figures, and derived CSVs |
-| `--min-group-size` | `30` | Minimum restaurants required to include a city or state |
-| `--binom-n` | `10` | Number of trials `n` in the binomial model |
-| `--binom-k` | `7` | Target successes `k` for `P(X = k)` and `P(X ≥ k)` |
-| `--alpha` | `0.05` | Significance level for Welch's t-test |
-| `--no-plots` | `false` | Export summary tables only (skip chart rendering) |
+Run `python3 analyze_restaurants.py --help` to see all options (`--no-plots`, `--no-regression`, `--no-processed-data`, `--binom-n`, `--binom-k`, `--top-categories`, `--log-level`).
 
 ### Run the Jupyter Notebook
 
@@ -120,17 +144,9 @@ python3 analyze_restaurants.py --help
 jupyter notebook PAS_CP.ipynb
 ```
 
-## Statistical Methodology
+---
 
-1. **Data Cleaning:** Deduplicates records by `business_id`, strips spurious `unnamed:*` export columns, validates schema, coerces `stars` and `review_count` to numeric, restricts ratings to `[1, 5]`, and filters businesses whose `categories` contain `"Restaurants"`.
-2. **Descriptive Statistics & Distribution:** Computes central tendency, population & sample variance/SD, quartiles, IQR, skewness, and excess kurtosis alongside 0.5-star frequency bins matching Yelp's rating granularity.
-3. **Empirical & Conditional Probabilities:** Estimates threshold probabilities (`≥ 4`, `< 3`, `= 5`, `≤ 3`) and per-city conditional probabilities `P(Rating ≥ 4 | City)` filtered to cities with at least 30 restaurants.
-4. **Binomial Modeling:** Models the count of high-rated restaurants in a sample of `n` independent picks as $X \sim \text{Binomial}(n, p)$.
-5. **Interval Estimation:** Computes the two-sided 95% Student's $t$ confidence interval for the population mean rating.
-6. **Correlation Analysis:** Evaluates both linear (**Pearson `r`**) and monotonic (**Spearman `ρ`**) associations between star ratings and review counts.
-7. **Outlier Detection:** Flags extreme review counts using Tukey's `1.5 × IQR` rule and saves the full outlier subset locally.
-8. **Hypothesis Testing:** Compares open vs. closed restaurant ratings using Welch's two-sample t-test (no equal-variance assumption) and reports **Cohen's `d`** for practical effect size.
+## Documentation
 
-## License
-
-This project is shared for educational and portfolio purposes.
+- [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) — detailed audit findings, baseline verification, and v2.0 repairs.
+- [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) — statistical formulas, assumptions, multiple-comparison control, and interpretive caveats.

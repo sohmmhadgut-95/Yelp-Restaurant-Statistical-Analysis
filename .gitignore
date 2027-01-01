@@ -9,16 +9,36 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.egg-info/
+dist/
+build/
 .venv/
 venv/
 env/
 .pytest_cache/
+.ruff_cache/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Raw & large generated datasets (exceed GitHub recommended file sizes)
+# Raw & large datasets (exceed GitHub recommended file sizes)
 restaurants.csv
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.zip
+*.parquet
+
+# Generated local pipeline outputs (reproducible via CLI)
+outputs/figures/*
+!outputs/figures/.gitkeep
+outputs/reports/*
+!outputs/reports/.gitkeep
+outputs/tables/*
+!outputs/tables/.gitkeep
+outputs/*.csv
+
+# Legacy large derived CSVs
 results/cleaned_yelp_restaurants.csv
 results/review_count_outliers.csv
-*.zip
